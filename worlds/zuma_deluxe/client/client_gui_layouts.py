@@ -528,7 +528,8 @@ class GauntletDifLayout(BoxLayout):
     def __init__(self, ctx: ZumaDeluxeContext) -> None:
         super().__init__(
             orientation="horizontal",
-            size_hint_y=None
+            size_hint_y=None,
+            height=30
         )
         self.ctx = ctx
         sel_dif =self.ctx.game_controller.selected_gauntlet_difficulty + 1
@@ -541,8 +542,9 @@ class GauntletDifLayout(BoxLayout):
             label_board = Label(
                 text=message,
                 halign="center",
+                valign="center",
                 size_hint_y=None,
-
+                height=30
             )
             unlocked = self.ctx.game_controller.check_item("Progressive Difficulty") >= i
             if unlocked:
