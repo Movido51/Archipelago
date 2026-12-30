@@ -94,7 +94,7 @@ extra_items: Dict[str,FillerDict] = {
     ),
     "Extra Life": FillerDict(
         name = "Extra Life",
-        classification=ItemClassification.useful,
+        classification=ItemClassification.filler,
         duration = 0.5
     ),
     "Combo Killer": FillerDict(
@@ -148,7 +148,7 @@ items_data: List[ItemDict] = [
 		id=1
 	),	ItemDict(
 		name="Extra Life",
-		groups=["EXTRA ITEM","USEFUL ITEM","LIFE ITEM"],
+		groups=["EXTRA ITEM", "LIFE ITEM"],
 		id=2
 	),	ItemDict(
 		name="Progressive Difficulty",

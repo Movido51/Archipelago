@@ -17,9 +17,19 @@ from ..locations_data import locations_names_to_ids, locations_ids_to_names
 
 from ..gameControl.enums import *
 
+# UT Tab Integration
+tracker_loaded: bool = False
 
+try:
+    from worlds.tracker.TrackerClient import TrackerGameContext as Context
+    from worlds.tracker.TrackerClient import TrackerCommandProcessor as CommandProcessor
 
-class ZumaDeluxeCommandProcessor(CommonClient.ClientCommandProcessor):
+    tracker_loaded = True
+except ModuleNotFoundError:
+    from CommonClient import CommonContext as Context
+    from CommonClient import ClientCommandProcessor as CommandProcessor
+
+class ZumaDeluxeCommandProcessor(CommandProcessor):
     ctx: "ZumaDeluxeContext"
 
     async def _cmd_deathlink(self):
@@ -41,10 +51,10 @@ class ZumaDeluxeCommandProcessor(CommonClient.ClientCommandProcessor):
             self.output(
                 f"No 'death_link' in slot_data keys. You probably aren't connected or are playing an older seed.")
 
-class ZumaDeluxeContext(CommonClient.CommonContext):
-    #tags: Set[str] = {"AP"}
+class ZumaDeluxeContext(Context):
+    tags: Set[str] = {"AP"}
     game: str = "Zuma Deluxe"
-    command_processor  = ZumaDeluxeCommandProcessor
+    command_processor: CommonClient.ClientCommandProcessor  = ZumaDeluxeCommandProcessor
     items_handling: int = 0b111
     want_slot_data: bool = True
     client_loop: Optional[asyncio.Task]
@@ -61,7 +71,10 @@ class ZumaDeluxeContext(CommonClient.CommonContext):
 
     seen_item_indices : Set[int] = set()
 
+    tracker_loaded: bool
 
+    locations_in_logic: List[str]
+    locations_out_of_logic: List[str]
 
     can_display_process_found_message: bool
     can_display_process_not_found_message: bool
@@ -73,14 +86,29 @@ class ZumaDeluxeContext(CommonClient.CommonContext):
         self.game_controller = GameController(logger=CommonClient.logger)
         self.controller_task = None
 
+        self.tracker_loaded = tracker_loaded
 
         self.seen_item_indices = set()
         self.can_display_process_found_message = True
         self.can_display_process_not_found_message = True
 
+        self.locations_in_logic = list()
+        self.locations_out_of_logic = list()
+
+        if self.tracker_loaded:
+            def update_locations_in_logic(locations_in_logic: List[str]):
+                self.locations_in_logic = locations_in_logic
+
+            self.update_callback = update_locations_in_logic
+
+            def update_locations_out_of_logic(locations_out_of_logic: List[str]):
+                self.locations_out_of_logic = locations_out_of_logic
+
+            self.glitches_callback = update_locations_out_of_logic
+
     def make_gui(self):
-        from .client_gui import ZumaDeluxeManager
-        return ZumaDeluxeManager
+        from .client_gui import bootstrap_client_gui
+        return bootstrap_client_gui(super().make_gui())
 
     async def server_auth(self, password_requested: bool = False):
         if password_requested and not self.password:
@@ -132,10 +160,9 @@ class ZumaDeluxeContext(CommonClient.CommonContext):
             self.game_controller.required_max_combo = _args["slot_data"]["max_combo"]
             self.game_controller.required_chain = _args["slot_data"]["chain"]
 
-            amount_levels = 7
-            self.game_controller.required_coins = math.ceil(amount_levels * self.game_controller.required_coins / 100.0)
-            self.game_controller.required_gaps = math.ceil(amount_levels * self.game_controller.required_gaps / 100.0)
-            self.game_controller.required_combo = math.ceil(amount_levels * self.game_controller.required_combo / 100.0)
+            self.game_controller.required_coins = self.game_controller.required_coins
+            self.game_controller.required_gaps = self.game_controller.required_gaps
+            self.game_controller.required_combo = self.game_controller.required_combo
 
 
 
